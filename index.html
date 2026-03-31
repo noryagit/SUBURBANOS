@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>FLAV — Pizzaria Suburbanos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0B0B0A;color:#EDE0C8;font-family:'Georgia',serif;min-height:100vh}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:#0B0B0A}
+::-webkit-scrollbar-thumb{background:#252520;border-radius:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#EDE0C8;border:2px solid #0B0B0A;box-shadow:0 0 0 2px rgba(212,175,82,0.4);cursor:pointer}
+@keyframes dot{0%,100%{opacity:.2}50%{opacity:.9}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState,useMemo,useRef,useEffect,createContext,useContext,useCallback,memo}=React;
+
+/* ══ PRODUTOS — Pizzaria Suburbanos ══ */
+const RAW_PRODUCTS=[
+  {id:1, name:"Mussarela",              cat:"Salgadas Tradicionais", price:69,  vc:22, baseVol:4.2, role:"Carro-chefe", rating:4.7, nRat:310},
+  {id:2, name:"Calabresa",              cat:"Salgadas Tradicionais", price:72,  vc:23, baseVol:3.8, role:"Carro-chefe", rating:4.8, nRat:290},
+  {id:3, name:"Margherita",             cat:"Salgadas Tradicionais", price:74,  vc:24, baseVol:2.1, role:"Volume",      rating:4.5, nRat:145},
+  {id:4, name:"Napolitana",             cat:"Salgadas Tradicionais", price:73,  vc:23, baseVol:1.4, role:"Volume",      rating:4.4, nRat:98},
+  {id:5, name:"Alho e Óleo",            cat:"Salgadas Tradicionais", price:68,  vc:20, baseVol:1.0, role:"Diferencial", rating:4.3, nRat:67},
+  {id:6, name:"Portuguesa",             cat:"Salgadas Tradicionais", price:82,  vc:27, baseVol:1.8, role:"Volume",      rating:4.6, nRat:178},
+  {id:7, name:"Frango com Catupiry",    cat:"Salgadas Premium",      price:85,  vc:29, baseVol:3.2, role:"Carro-chefe", rating:4.9, nRat:265},
+  {id:8, name:"Milho com Bacon",        cat:"Salgadas Premium",      price:83,  vc:28, baseVol:2.4, role:"Volume",      rating:4.7, nRat:189},
+  {id:9, name:"Atum com Cebola",        cat:"Salgadas Premium",      price:84,  vc:29, baseVol:1.2, role:"Diferencial", rating:4.4, nRat:88},
+  {id:10,name:"Calabresa com Catupiry", cat:"Salgadas Premium",      price:86,  vc:30, baseVol:2.8, role:"Volume",      rating:4.8, nRat:201},
+  {id:11,name:"Pizza Suburbana",        cat:"Salgadas Premium",      price:98,  vc:35, baseVol:1.6, role:"Premium",     rating:4.9, nRat:134},
+  {id:12,name:"Supreme Bacon",          cat:"Salgadas Premium",      price:102, vc:37, baseVol:1.1, role:"Premium",     rating:4.8, nRat:92},
+  {id:13,name:"Frango Especial",        cat:"Salgadas Premium",      price:99,  vc:36, baseVol:1.4, role:"Premium",     rating:4.7, nRat:110},
+  {id:14,name:"4 Queijos Premium",      cat:"Salgadas Premium",      price:97,  vc:34, baseVol:1.9, role:"Premium",     rating:4.9, nRat:156},
+  {id:15,name:"Carne Seca com Catupiry",cat:"Salgadas Premium",      price:105, vc:39, baseVol:0.9, role:"Premium",     rating:4.8, nRat:78},
+  {id:16,name:"Pepperoni Especial",     cat:"Salgadas Premium",      price:101, vc:37, baseVol:1.3, role:"Premium",     rating:4.7, nRat:105},
+  {id:17,name:"Banana com Doce de Leite",cat:"Doces",                price:42,  vc:12, baseVol:1.8, role:"Volume",      rating:4.6, nRat:145},
+  {id:18,name:"Banana Nevada (Havanna)",cat:"Doces",                 price:48,  vc:15, baseVol:1.2, role:"Diferencial", rating:4.8, nRat:98},
+  {id:19,name:"Chocolate ao Leite",     cat:"Doces",                 price:44,  vc:13, baseVol:1.0, role:"Volume",      rating:4.5, nRat:87},
+  {id:20,name:"Nutella",                cat:"Doces",                 price:49,  vc:16, baseVol:2.2, role:"Carro-chefe", rating:4.9, nRat:210},
+  {id:21,name:"Nutella com Pistache",   cat:"Doces",                 price:55,  vc:19, baseVol:1.4, role:"Premium",     rating:5.0, nRat:132},
+  {id:22,name:"Refrigerante Lata 350ml",cat:"Bebidas",               price:7,   vc:3,  baseVol:9.5, role:"Volume",      rating:4.1, nRat:180},
+  {id:23,name:"Refrigerante 600ml",     cat:"Bebidas",               price:10,  vc:4,  baseVol:6.2, role:"Volume",      rating:4.2, nRat:145},
+  {id:24,name:"Refrigerante 2L",        cat:"Bebidas",               price:15,  vc:5,  baseVol:4.8, role:"Volume",      rating:4.3, nRat:120},
+  {id:25,name:"Suco Natural 300ml",     cat:"Bebidas",               price:9,   vc:3,  baseVol:2.8, role:"Diferencial", rating:4.5, nRat:90},
+  {id:26,name:"Suco Natural 500ml",     cat:"Bebidas",               price:13,  vc:5,  baseVol:1.9, role:"Diferencial", rating:4.6, nRat:75},
+  {id:27,name:"Água sem gás",           cat:"Bebidas",               price:5,   vc:1,  baseVol:5.5, role:"Volume",      rating:4.0, nRat:95},
+  {id:28,name:"Água com gás",           cat:"Bebidas",               price:6,   vc:2,  baseVol:2.1, role:"Complemento", rating:4.2, nRat:60},
+];
+
+const WF=[0.45,0.55,0.60,0.65,0.80,1.55,1.40];
+
+const ALL_SALES=(()=>{
+  const START=new Date("2025-03-01");
+  const rows=[];
+  RAW_PRODUCTS.forEach(p=>{
+    for(let d=0;d<30;d++){
+      const dt=new Date(START);dt.setDate(dt.getDate()+d);
+      const ds=dt.toISOString().slice(0,10);
+      const dow=dt.getDay();
+      const wf=WF[dow];
+      const noise=Math.sin(p.id*73.1+d*19.7)*0.5+0.5;
+      const trend=1+(d*0.004);
+      const qty=Math.max(0,Math.round(p.baseVol*wf*(0.72+noise*0.56)*trend));
+      if(qty>0)rows.push({pid:p.id,qty,date:ds});
+    }
+  });
+  return rows;
+})();
+
+const DAILY_AGG=(()=>{
+  const m={};
+  ALL_SALES.forEach(({date,qty,pid})=>{
+    const p=RAW_PRODUCTS.find(x=>x.id===pid);if(!p)return;
+    if(!m[date])m[date]={date,revenue:0,grossProfit:0,orders:0};
+    m[date].revenue+=qty*p.price;
+    m[date].grossProfit+=qty*(p.price-p.vc);
+    m[date].orders+=qty;
+  });
+  return Object.values(m).sort((a,b)=>a.date.localeCompare(b.date));
+})();
+
+const PRODUCT_METRICS=(()=>{
+  const L7s="2025-03-24",P7s="2025-03-17",P7e="2025-03-24";
+  const metrics=RAW_PRODUCTS.map(p=>{
+    const rows=ALL_SALES.filter(s=>s.pid===p.id);
+    const qty30=rows.reduce((a,s)=>a+s.qty,0);
+    const rev30=qty30*p.price;const gp30=qty30*(p.price-p.vc);
+    const grossMar=p.price>0?((p.price-p.vc)/p.price)*100:0;
+    const l7=rows.filter(s=>s.date>=L7s).reduce((a,s)=>a+s.qty,0);
+    const p7=rows.filter(s=>s.date>=P7s&&s.date<P7e).reduce((a,s)=>a+s.qty,0);
+    const wow=p7>0?((l7-p7)/p7)*100:0;
+    const avg=rows.length>0?rows.reduce((a,s)=>a+s.qty,0)/30:0;
+    const std=rows.length>0?Math.sqrt(rows.reduce((a,s)=>a+Math.pow(s.qty-avg,2),0)/rows.length):0;
+    return{...p,qty90:qty30,rev90:rev30,gp90:gp30,grossMar,wow,avgDailyQty:avg,stdDev:std,l7,p7};
+  });
+  const tot=metrics.reduce((a,p)=>a+p.rev90,0);
+  return metrics.map(p=>({...p,revShare:tot>0?p.rev90/tot:0,totalRev90:tot}));
+})();
+
+const COSTS_DEFAULT={aluguel:4800,energia:1200,agua:280,gas:950,folha:8500,taxas:1800,marketing:600,outros:700};
+const COST_LABELS={aluguel:"Aluguel",energia:"Energia Elétrica",agua:"Água",gas:"Gás (insumo)",folha:"Folha de Pagamento",taxas:"Taxas & Impostos",marketing:"Marketing",outros:"Outros"};
+
+/* ══ SERVICES ══ */
+const calcFinancials=(costs,overrides={})=>{
+  const totalFixed=Object.values(costs).reduce((a,b)=>a+b,0);
+  const m={};
+  ALL_SALES.forEach(({date,qty,pid})=>{
+    const raw=RAW_PRODUCTS.find(x=>x.id===pid);if(!raw)return;
+    const ov=overrides[pid]||{};if(ov._removed)return;
+    const price=(typeof ov.price==="number"&&ov.price>0)?ov.price:raw.price;
+    const vc=(typeof ov.vc==="number"&&ov.vc>=0)?ov.vc:raw.vc;
+    if(!m[date])m[date]={date,revenue:0,grossProfit:0,orders:0};
+    m[date].revenue+=qty*price;m[date].grossProfit+=qty*(price-vc);m[date].orders+=qty;
+  });
+  const dayAgg=Object.values(m).sort((a,b)=>a.date.localeCompare(b.date));
+  const customProds=[];
+  Object.entries(overrides).forEach(([idStr,ov])=>{
+    if(!ov||!ov._custom||ov._removed)return;
+    const id=parseInt(idStr);
+    const{name,cat,price,vc,role,rating=4.5,nRat=0}=ov;
+    const catP=PRODUCT_METRICS.filter(p=>p.cat===cat);
+    const avgQ=catP.length>0?catP.reduce((a,p)=>a+p.qty90,0)/catP.length*0.6:15;
+    const qty90=Math.round(avgQ);
+    customProds.push({id,name,cat,price,vc,role,rating,nRat,baseVol:Math.round(avgQ/30),qty90,rev90:qty90*price,gp90:qty90*(price-vc),grossMar:price>0?((price-vc)/price)*100:0,wow:0,avgDailyQty:qty90/30,stdDev:0,l7:0,p7:0,_custom:true});
+  });
+  const rawProds=PRODUCT_METRICS.map(p=>{
+    const ov=overrides[p.id]||{};if(ov._removed)return null;
+    const price=(typeof ov.price==="number"&&ov.price>0)?ov.price:p.price;
+    const vc=(typeof ov.vc==="number"&&ov.vc>=0)?ov.vc:p.vc;
+    const cat=(typeof ov.cat==="string"&&ov.cat)?ov.cat:p.cat;
+    const role=(typeof ov.role==="string"&&ov.role)?ov.role:p.role;
+    const qty90=p.qty90;
+    return{...p,price,vc,cat,role,qty90,rev90:qty90*price,gp90:qty90*(price-vc),grossMar:price>0?((price-vc)/price)*100:0};
+  }).filter(Boolean);
+  const allProds=[...rawProds,...customProds];
+  const totRev=allProds.reduce((a,p)=>a+p.rev90,0);
+  const totalRev30=dayAgg.reduce((a,d)=>a+d.revenue,0);
+  const totalGP30=dayAgg.reduce((a,d)=>a+d.grossProfit,0);
+  const netProfit30=totalGP30-totalFixed;
+  const netMar30=totalRev30>0?(netProfit30/totalRev30)*100:0;
+  const grossMar30=totalRev30>0?(totalGP30/totalRev30)*100:0;
+  const breakeven=totalGP30>0?(totalFixed/totalGP30)*totalRev30:0;
+  const orders30=dayAgg.reduce((a,d)=>a+d.orders,0);
+  const avgTicketVal=orders30>0?totalRev30/orders30:0;
+  const products=allProds.map(p=>{
+    const rs=totRev>0?p.rev90/totRev:0;
+    const fixedAlloc=totalFixed*rs;
+    const fixedPerUnit=p.qty90>0?fixedAlloc/p.qty90:0;
+    const totalCostUnit=p.vc+fixedPerUnit;
+    const netMarUnit=p.price-totalCostUnit;
+    const netMar=p.price>0?(netMarUnit/p.price)*100:0;
+    return{...p,revShare:rs,fixedPerUnit,totalCostUnit,netMar,netProfit90:p.qty90*netMarUnit};
+  });
+  const avgNetMar=products.reduce((a,p)=>a+p.netMar,0)/Math.max(products.length,1);
+  const avgGrossMar=products.reduce((a,p)=>a+p.grossMar,0)/Math.max(products.length,1);
+  const avgVol=products.reduce((a,p)=>a+p.qty90,0)/Math.max(products.length,1);
+  return{totalFixed,totalRev30,totalGP30,netProfit30,netMar30,grossMar30,breakeven,avgTicketVal,products,avgNetMar,avgGrossMar,avgVol,dayAgg};
+};
+
+const calcHealthScore=(p,avgNM,avgVol)=>{
+  const mar=Math.min(40,Math.max(0,(p.netMar/35)*40));
+  const vol=Math.min(25,Math.max(0,(p.qty90/(avgVol*1.5))*25));
+  const trnd=Math.min(15,Math.max(0,7.5+p.wow*0.25));
+  const rat=Math.min(12,Math.max(0,(p.rating-3)/2*12));
+  const cons=p.stdDev<p.avgDailyQty*0.3?8:p.stdDev<p.avgDailyQty*0.6?4:0;
+  return Math.round(mar+vol+trnd+rat+cons);
+};
+
+const getQuadrant=(netMar,qty,avgNM,avgVol)=>{
+  if(netMar>=avgNM&&qty>=avgVol)return{label:"Estrela",color:"#C8A84A"};
+  if(netMar>=avgNM&&qty<avgVol)return{label:"Oportunidade",color:"#4A8B5E"};
+  if(netMar<avgNM&&qty>=avgVol)return{label:"Popular",color:"#C07838"};
+  return{label:"Problema",color:"#B03C3C"};
+};
+
+const detectAnomalies=prods=>prods.filter(p=>Math.abs(p.wow)>15||p.stdDev>p.avgDailyQty*0.7).map(p=>({pid:p.id,name:p.name,wow:p.wow,stdDev:p.stdDev,type:p.wow<-15?"queda":p.wow>15?"crescimento":"volatilidade"}));
+
+const calcConcentration=prods=>{
+  const s=[...prods].sort((a,b)=>b.rev90-a.rev90);
+  const t3=s.slice(0,3).reduce((a,p)=>a+p.rev90,0);
+  const tot=s.reduce((a,p)=>a+p.rev90,0);
+  return{top3Pct:tot>0?(t3/tot)*100:0,top3:s.slice(0,3)};
+};
+
+const calcWeekPriorities=fin=>{
+  const list=[];
+  (fin.products||[]).filter(p=>p.netMar<0).forEach(p=>list.push({icon:"⚠",level:"critical",text:`${p.name} tem margem líquida negativa (${p.netMar.toFixed(1)}%).`}));
+  detectAnomalies(fin.products||[]).filter(a=>a.type==="queda").slice(0,2).forEach(a=>list.push({icon:"▼",level:"warning",text:`${a.name} caiu ${Math.abs(a.wow).toFixed(0)}% vs semana anterior.`}));
+  const conc=calcConcentration(fin.products||[]);
+  if(conc.top3Pct>50)list.push({icon:"◎",level:"info",text:`${conc.top3Pct.toFixed(0)}% da receita em 3 produtos. Risco de concentração.`});
+  detectAnomalies(fin.products||[]).filter(a=>a.type==="crescimento").slice(0,1).forEach(a=>list.push({icon:"▲",level:"success",text:`${a.name} cresceu ${a.wow.toFixed(0)}% vs semana anterior.`}));
+  if((fin.netMar30||0)<8)list.push({icon:"⚠",level:"critical",text:`Margem líquida ${(fin.netMar30||0).toFixed(1)}% — abaixo do mínimo de 8%.`});
+  if((fin.netMar30||0)>15)list.push({icon:"★",level:"success",text:`Margem líquida saudável: ${(fin.netMar30||0).toFixed(1)}%.`});
+  return list.slice(0,6);
+};
+
+/* ══ PERSISTENCE ══ */
+const SK="FLAV_SUB_v1";
+const save=s=>{try{localStorage.setItem(SK,JSON.stringify({_v:1,...s}));}catch(_){}};
+const load=()=>{try{const r=JSON.parse(localStorage.getItem(SK)||"{}");return r._v===1?r:null;}catch(_){return null;}};
+
+/* ══ DESIGN TOKENS ══ */
+const T={bg:"#0B0B0A",panel:"#141413",dark:"#0F0F0E",edge:"#252520",sand:"#EDE0C8",sandLight:"#F8F2E8",sandMid:"#D6C8AC",muted:"#8C8478",subtle:"#6A6460",accent:"#D4AF52",green:"#5CB870",orange:"#D08040",red:"#D45050",blue:"#5090C8",black:"#0B0B0A",border:"1px solid #252520"};
+
+/* ══ FORMATTERS ══ */
+const _n=n=>(typeof n==="number"&&isFinite(n)?n:0);
+const $=n=>_n(n).toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
+const $2=n=>_n(n).toLocaleString("pt-BR",{style:"currency",currency:"BRL",minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=n=>`${_n(n).toFixed(1)}%`;
+const now_str=()=>new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+
+/* ══ CONTEXT ══ */
+const AppCtx=createContext(null);
+const useApp=()=>useContext(AppCtx);
+
+function AppProvider({children}){
+  const saved=load()||{};
+  const[costs,setCosts]=useState(saved.costs||COSTS_DEFAULT);
+  const[overrides,setOvr]=useState(saved.overrides||{});
+  const[costLog,setCostLog]=useState(saved.costLog||[{date:"01/03/2025",costs:{...COSTS_DEFAULT},note:"Início"}]);
+  const[feedback,setFeedback]=useState(null);
+  const fin=useMemo(()=>calcFinancials(costs,overrides),[costs,overrides]);
+  const persist=useCallback((c,o,cl)=>{save({costs:c,overrides:o,costLog:cl});},[]);
+  const updateProduct=useCallback((pid,changes)=>{
+    setOvr(prev=>{
+      const raw=RAW_PRODUCTS.find(p=>p.id===pid);const prevOv=prev[pid]||{};const next={...prevOv};
+      if(typeof changes.price==="number"&&changes.price>0)next.price=changes.price;
+      if(typeof changes.vc==="number"&&changes.vc>=0)next.vc=changes.vc;
+      if(changes._removed===true)next._removed=true;
+      if(changes._active===true)delete next._removed;
+      if(raw){if(next.price===raw.price)delete next.price;if(next.vc===raw.vc)delete next.vc;}
+      const nxt={...prev};
+      if(!next._custom&&!next._removed&&Object.keys(next).length===0)delete nxt[pid];else nxt[pid]=next;
+      persist(costs,nxt,costLog);return nxt;
+    });
+    const name=(RAW_PRODUCTS.find(p=>p.id===pid)||{}).name||`#${pid}`;
+    setFeedback(`✓ ${name} atualizado`);setTimeout(()=>setFeedback(null),3000);
+  },[costs,costLog,persist]);
+  const updateCosts=useCallback((c,note="update")=>{
+    const nl=[{date:now_str(),costs:{...c},note},...costLog];
+    setCosts(c);setCostLog(nl);persist(c,overrides,nl);
+    setFeedback("✓ Custos atualizados");setTimeout(()=>setFeedback(null),3000);
+  },[costLog,overrides,persist]);
+  const resetProduct=useCallback((pid)=>{setOvr(prev=>{const n={...prev};delete n[pid];persist(costs,n,costLog);return n;});},[costs,costLog,persist]);
+  const clearAll=useCallback(()=>{
+    setCosts(COSTS_DEFAULT);setOvr({});const nl=[{date:now_str(),costs:{...COSTS_DEFAULT},note:"Reset"}];
+    setCostLog(nl);persist(COSTS_DEFAULT,{},nl);setFeedback("Sistema restaurado");setTimeout(()=>setFeedback(null),3000);
+  },[persist]);
+  const ctx=useMemo(()=>({fin,costs,overrides,costLog,feedback,updateProduct,updateCosts,resetProduct,clearAll}),[fin,costs,overrides,costLog,feedback,updateProduct,updateCosts,resetProduct,clearAll]);
+  return React.createElement(AppCtx.Provider,{value:ctx},children);
+}
+
+/* ══ UI ATOMS ══ */
+const Tag=memo(({children,color,xs})=>React.createElement('span',{style:{fontSize:xs?9:10,fontWeight:700,letterSpacing:"0.07em",padding:xs?"2px 8px":"3px 10px",borderRadius:999,background:color+"18",color,border:`1px solid ${color}55`}},children));
+const KPI=memo(({label,value,sub,color})=>React.createElement('div',{style:{background:T.dark,border:T.border,borderRadius:12,padding:"16px 18px",minWidth:0}},
+  React.createElement('div',{style:{fontSize:9,color:T.muted,letterSpacing:"0.16em",textTransform:"uppercase",marginBottom:10}},label),
+  React.createElement('div',{style:{fontSize:22,fontWeight:900,color:color||T.sand,lineHeight:1.05,fontFamily:"Georgia,serif",fontVariantNumeric:"tabular-nums"}},value),
+  sub&&React.createElement('div',{style:{fontSize:10,color:T.subtle,marginTop:4}},sub)
+));
+const Panel=memo(({children,style})=>React.createElement('div',{style:{background:T.panel,border:"1px solid #2C2C28",borderRadius:14,padding:"20px 22px",...style}},children));
+const PL=({children})=>React.createElement('div',{style:{fontSize:9,color:T.sandMid,letterSpacing:"0.15em",textTransform:"uppercase",marginBottom:13,fontWeight:700}},children);
+const SH=({eyebrow,title})=>React.createElement('div',{style:{marginBottom:24}},
+  React.createElement('div',{style:{fontSize:9,color:T.muted,letterSpacing:"0.20em",textTransform:"uppercase",marginBottom:8,fontWeight:600}},eyebrow),
+  React.createElement('h1',{style:{margin:0,fontSize:26,fontWeight:900,color:T.sandLight,letterSpacing:"-0.03em",fontFamily:"Georgia,serif"}},title)
+);
+const FeedbackToast=memo(()=>{
+  const{feedback}=useApp();if(!feedback)return null;
+  return React.createElement('div',{style:{position:"fixed",bottom:24,right:20,zIndex:1001,background:T.panel,border:`1px solid ${T.green}44`,borderLeft:`3px solid ${T.green}`,borderRadius:12,padding:"12px 18px",maxWidth:320,boxShadow:"0 8px 32px rgba(0,0,0,0.7)"}},
+    React.createElement('div',{style:{fontSize:12,color:"#AEA498"}},feedback));
+});
+
+/* ══ NATIVE SVG CHARTS (substitui Recharts) ══ */
+
+// Area Chart — Receita & Lucro Bruto Diário
+const AreaChartNative=memo(({data,width=600,height=200})=>{
+  const[tooltip,setTooltip]=useState(null);
+  const pad={top:10,right:10,bottom:28,left:48};
+  const W=width-pad.left-pad.right;
+  const H=height-pad.top-pad.bottom;
+  if(!data||!data.length)return null;
+  const maxVal=Math.max(...data.map(d=>d.revenue))*1.05;
+  const xScale=i=>(i/(data.length-1))*W;
+  const yScale=v=>H-(v/maxVal)*H;
+  const mkPath=key=>{
+    const pts=data.map((d,i)=>`${xScale(i).toFixed(1)},${yScale(d[key]).toFixed(1)}`);
+    return`M${pts.join("L")}`;
+  };
+  const mkArea=key=>{
+    const pts=data.map((d,i)=>`${xScale(i).toFixed(1)},${yScale(d[key]).toFixed(1)}`);
+    return`M${pts.join("L")}L${xScale(data.length-1).toFixed(1)},${H}L0,${H}Z`;
+  };
+  const yTicks=[0,0.25,0.5,0.75,1].map(f=>({v:maxVal*f,y:yScale(maxVal*f)}));
+  const xStep=Math.ceil(data.length/6);
+  return React.createElement('div',{style:{position:"relative",width:"100%",height}},
+    React.createElement('svg',{viewBox:`0 0 ${width} ${height}`,style:{width:"100%",height:"100%"},
+      onMouseMove:e=>{
+        const rect=e.currentTarget.getBoundingClientRect();
+        const x=(e.clientX-rect.left)/rect.width*width-pad.left;
+        const idx=Math.round(x/W*(data.length-1));
+        if(idx>=0&&idx<data.length)setTooltip({idx,x:e.clientX-rect.left,y:e.clientY-rect.top});
+      },
+      onMouseLeave:()=>setTooltip(null)},
+      React.createElement('defs',null,
+        React.createElement('linearGradient',{id:"gR2",x1:"0",y1:"0",x2:"0",y2:"1"},
+          React.createElement('stop',{offset:"5%",stopColor:T.sand,stopOpacity:0.18}),
+          React.createElement('stop',{offset:"95%",stopColor:T.sand,stopOpacity:0})),
+        React.createElement('linearGradient',{id:"gG2",x1:"0",y1:"0",x2:"0",y2:"1"},
+          React.createElement('stop',{offset:"5%",stopColor:T.green,stopOpacity:0.18}),
+          React.createElement('stop',{offset:"95%",stopColor:T.green,stopOpacity:0}))
+      ),
+      React.createElement('g',{transform:`translate(${pad.left},${pad.top})`},
+        yTicks.map(({v,y},i)=>React.createElement('g',{key:i},
+          React.createElement('line',{x1:0,y1:y,x2:W,y2:y,stroke:"#1E1E1A",strokeDasharray:"3 3"}),
+          React.createElement('text',{x:-6,y:y+4,textAnchor:"end",fill:T.muted,fontSize:9},`${(v/1000).toFixed(0)}k`)
+        )),
+        data.filter((_,i)=>i%xStep===0||i===data.length-1).map((d,_,arr)=>{
+          const i=data.indexOf(d);
+          return React.createElement('text',{key:i,x:xScale(i),y:H+18,textAnchor:"middle",fill:T.muted,fontSize:9},d.date?d.date.slice(8):"");
+        }),
+        React.createElement('path',{d:mkArea("revenue"),fill:"url(#gR2)"}),
+        React.createElement('path',{d:mkArea("grossProfit"),fill:"url(#gG2)"}),
+        React.createElement('path',{d:mkPath("revenue"),fill:"none",stroke:T.sand,strokeWidth:1.5}),
+        React.createElement('path',{d:mkPath("grossProfit"),fill:"none",stroke:T.green,strokeWidth:1.5}),
+        tooltip&&tooltip.idx!=null&&React.createElement('g',null,
+          React.createElement('line',{x1:xScale(tooltip.idx),y1:0,x2:xScale(tooltip.idx),y2:H,stroke:T.muted,strokeWidth:1,strokeDasharray:"3 3"}),
+          React.createElement('circle',{cx:xScale(tooltip.idx),cy:yScale(data[tooltip.idx].revenue),r:3,fill:T.sand}),
+          React.createElement('circle',{cx:xScale(tooltip.idx),cy:yScale(data[tooltip.idx].grossProfit),r:3,fill:T.green})
+        )
+      )
+    ),
+    tooltip&&tooltip.idx!=null&&React.createElement('div',{style:{position:"absolute",left:Math.min(tooltip.x+10,width-130),top:Math.max(tooltip.y-60,0),background:"#121210",border:"1px solid #222",borderRadius:8,padding:"8px 12px",fontSize:10,pointerEvents:"none",zIndex:10}},
+      React.createElement('div',{style:{color:T.muted,fontSize:9,marginBottom:4}},data[tooltip.idx].date),
+      React.createElement('div',{style:{color:T.muted}},"Receita: ",React.createElement('b',{style:{color:T.sand}},$(data[tooltip.idx].revenue))),
+      React.createElement('div',{style:{color:T.muted}},"L.Bruto: ",React.createElement('b',{style:{color:T.green}},$(data[tooltip.idx].grossProfit)))
+    ),
+    React.createElement('div',{style:{display:"flex",gap:14,marginTop:4,justifyContent:"center"}},
+      React.createElement('div',{style:{display:"flex",alignItems:"center",gap:5}},React.createElement('div',{style:{width:16,height:2,background:T.sand,borderRadius:1}}),React.createElement('span',{style:{fontSize:9,color:T.muted}},"Receita")),
+      React.createElement('div',{style:{display:"flex",alignItems:"center",gap:5}},React.createElement('div',{style:{width:16,height:2,background:T.green,borderRadius:1}}),React.createElement('span',{style:{fontSize:9,color:T.muted}},"L.Bruto"))
+    )
+  );
+});
+
+// Horizontal Bar Chart genérico
+const HBarChart=memo(({data,xKey,yKey,colors,height=200,xUnit="",refLine=null,refColor=T.accent,maxXOverride=null,showLabels=false})=>{
+  const[tooltip,setTooltip]=useState(null);
+  const pad={top:6,right:showLabels?60:16,bottom:24,left:145};
+  const svgW=600;
+  const H=Math.max(height-pad.top-pad.bottom,20);
+  const barH=Math.max(Math.floor(H/data.length)-4,6);
+  const maxVal=maxXOverride||Math.max(...data.map(d=>d[xKey]))*1.1;
+  const W=svgW-pad.left-pad.right;
+  const xScale=v=>(v/maxVal)*W;
+  const xTicks=[0,0.25,0.5,0.75,1].map(f=>({v:maxVal*f,x:xScale(maxVal*f)}));
+  return React.createElement('div',{style:{position:"relative",width:"100%",height}},
+    React.createElement('svg',{viewBox:`0 0 ${svgW} ${height}`,style:{width:"100%",height:"100%"},
+      onMouseMove:e=>{
+        const rect=e.currentTarget.getBoundingClientRect();
+        const yRel=(e.clientY-rect.top)/rect.height*height-pad.top;
+        const idx=Math.floor(yRel/((H+4)/data.length));
+        if(idx>=0&&idx<data.length)setTooltip({idx,x:e.clientX-rect.left,y:e.clientY-rect.top});
+      },
+      onMouseLeave:()=>setTooltip(null)},
+      React.createElement('g',{transform:`translate(${pad.left},${pad.top})`},
+        xTicks.map(({v,x},i)=>React.createElement('g',{key:i},
+          React.createElement('line',{x1:x,y1:0,x2:x,y2:H,stroke:"#1E1E1A",strokeDasharray:"3 3"}),
+          React.createElement('text',{x,y:H+16,textAnchor:"middle",fill:T.muted,fontSize:8},v>1000?`${(v/1000).toFixed(0)}k`+xUnit:v.toFixed(0)+xUnit)
+        )),
+        refLine!=null&&React.createElement('g',null,
+          React.createElement('line',{x1:xScale(refLine),y1:0,x2:xScale(refLine),y2:H,stroke:refColor,strokeDasharray:"4 4",strokeWidth:1.5}),
+          React.createElement('text',{x:xScale(refLine)+3,y:12,fill:refColor,fontSize:8},`${refLine}${xUnit}`)
+        ),
+        data.map((d,i)=>{
+          const bW=Math.max(xScale(d[xKey]),2);
+          const y=i*(H/data.length)+2;
+          const clr=Array.isArray(colors)?colors[i%colors.length]:colors;
+          return React.createElement('g',{key:i},
+            React.createElement('text',{x:-6,y:y+barH/2+4,textAnchor:"end",fill:T.muted,fontSize:8,style:{overflow:"hidden"}},
+              (d[yKey]||"").length>18?(d[yKey]||"").slice(0,17)+"…":(d[yKey]||"")),
+            React.createElement('rect',{x:0,y,width:bW,height:barH,fill:clr,fillOpacity:tooltip&&tooltip.idx===i?1:0.7,rx:2}),
+            showLabels&&React.createElement('text',{x:bW+4,y:y+barH/2+4,fill:T.muted,fontSize:8},d[xKey]!=null?(d[xKey]>1000?`${(d[xKey]/1000).toFixed(0)}k`:d[xKey].toFixed(0))+xUnit:"")
+          );
+        })
+      )
+    ),
+    tooltip&&tooltip.idx!=null&&React.createElement('div',{style:{position:"absolute",left:Math.min(tooltip.x+10,480),top:Math.max(tooltip.y-50,0),background:"#121210",border:"1px solid #222",borderRadius:8,padding:"8px 12px",fontSize:10,pointerEvents:"none",zIndex:10}},
+      React.createElement('div',{style:{color:T.sandLight,fontWeight:700,marginBottom:3}},data[tooltip.idx][yKey]),
+      React.createElement('div',{style:{color:T.muted}},xKey==="rev"?"Receita: ":xKey==="gp"?"L.Bruto: ":xKey==="qty90"?"Volume: ":xKey==="grossMar"?"M.Bruta: ":"Valor: ",
+        React.createElement('b',{style:{color:T.sand}},
+          xKey==="rev"||xKey==="gp"?$(data[tooltip.idx][xKey]):
+          xKey==="grossMar"?pct(data[tooltip.idx][xKey]):
+          data[tooltip.idx][xKey]))
+    )
+  );
+});
+
+// Dual Horizontal Bar Chart (Receita por Categoria)
+const HBarDual=memo(({data,height=200})=>{
+  const[tooltip,setTooltip]=useState(null);
+  const pad={top:6,right:16,bottom:24,left:145};
+  const svgW=360;
+  const H=height-pad.top-pad.bottom;
+  const barH=Math.max(Math.floor(H/data.length/2)-3,5);
+  const gap=3;
+  const maxVal=Math.max(...data.map(d=>Math.max(d.rev,d.gp)))*1.1;
+  const W=svgW-pad.left-pad.right;
+  const xScale=v=>(v/maxVal)*W;
+  return React.createElement('div',{style:{position:"relative",width:"100%",height}},
+    React.createElement('svg',{viewBox:`0 0 ${svgW} ${height}`,style:{width:"100%",height:"100%"},
+      onMouseMove:e=>{
+        const rect=e.currentTarget.getBoundingClientRect();
+        const yRel=(e.clientY-rect.top)/rect.height*height-pad.top;
+        const rowH=(H/data.length);
+        const idx=Math.floor(yRel/rowH);
+        if(idx>=0&&idx<data.length)setTooltip({idx,x:e.clientX-rect.left,y:e.clientY-rect.top});
+      },
+      onMouseLeave:()=>setTooltip(null)},
+      React.createElement('g',{transform:`translate(${pad.left},${pad.top})`},
+        [0,0.5,1].map((f,i)=>React.createElement('g',{key:i},
+          React.createElement('line',{x1:xScale(maxVal*f),y1:0,x2:xScale(maxVal*f),y2:H,stroke:"#1E1E1A",strokeDasharray:"3 3"}),
+          React.createElement('text',{x:xScale(maxVal*f),y:H+16,textAnchor:"middle",fill:T.muted,fontSize:8},`${((maxVal*f)/1000).toFixed(0)}k`)
+        )),
+        data.map((d,i)=>{
+          const rowH=H/data.length;
+          const yBase=i*rowH+2;
+          return React.createElement('g',{key:i},
+            React.createElement('text',{x:-6,y:yBase+barH+gap/2+4,textAnchor:"end",fill:T.muted,fontSize:8},
+              d.cat.length>18?d.cat.slice(0,17)+"…":d.cat),
+            React.createElement('rect',{x:0,y:yBase,width:Math.max(xScale(d.rev),2),height:barH,fill:T.sand,fillOpacity:0.65,rx:2}),
+            React.createElement('rect',{x:0,y:yBase+barH+gap,width:Math.max(xScale(d.gp),2),height:barH,fill:T.green,fillOpacity:0.65,rx:2})
+          );
+        })
+      )
+    ),
+    tooltip&&tooltip.idx!=null&&React.createElement('div',{style:{position:"absolute",left:Math.min(tooltip.x+10,250),top:Math.max(tooltip.y-60,0),background:"#121210",border:"1px solid #222",borderRadius:8,padding:"8px 12px",fontSize:10,pointerEvents:"none",zIndex:10}},
+      React.createElement('div',{style:{color:T.sandLight,fontWeight:700,marginBottom:3}},data[tooltip.idx].cat),
+      React.createElement('div',{style:{color:T.muted}},"Receita: ",React.createElement('b',{style:{color:T.sand}},$(data[tooltip.idx].rev))),
+      React.createElement('div',{style:{color:T.muted}},"L.Bruto: ",React.createElement('b',{style:{color:T.green}},$(data[tooltip.idx].gp)))
+    ),
+    React.createElement('div',{style:{display:"flex",gap:12,marginTop:4,justifyContent:"center"}},
+      React.createElement('div',{style:{display:"flex",alignItems:"center",gap:5}},React.createElement('div',{style:{width:10,height:10,background:T.sand,borderRadius:2,opacity:0.65}}),React.createElement('span',{style:{fontSize:9,color:T.muted}},"Receita")),
+      React.createElement('div',{style:{display:"flex",alignItems:"center",gap:5}},React.createElement('div',{style:{width:10,height:10,background:T.green,borderRadius:2,opacity:0.65}}),React.createElement('span',{style:{fontSize:9,color:T.muted}},"L.Bruto"))
+    )
+  );
+});
+
+// Scatter Chart — Matriz Estratégica
+const ScatterChartNative=memo(({data,avgX,avgY,fin,height=300})=>{
+  const[tooltip,setTooltip]=useState(null);
+  const pad={top:16,right:16,bottom:40,left:48};
+  const svgW=560;
+  const H=height-pad.top-pad.bottom;
+  const W=svgW-pad.left-pad.right;
+  const minX=Math.min(...data.map(d=>d.x))-3;
+  const maxX=Math.max(...data.map(d=>d.x))+3;
+  const maxY=Math.max(...data.map(d=>d.y))*1.15;
+  const xScale=v=>((v-minX)/(maxX-minX))*W;
+  const yScale=v=>H-(v/maxY)*H;
+  const avgXpx=xScale(avgX);
+  const avgYpx=yScale(avgY);
+  return React.createElement('div',{style:{position:"relative",width:"100%",height}},
+    React.createElement('svg',{viewBox:`0 0 ${svgW} ${height}`,style:{width:"100%",height:"100%"},
+      onMouseMove:e=>{
+        const rect=e.currentTarget.getBoundingClientRect();
+        const mx=(e.clientX-rect.left)/rect.width*svgW-pad.left;
+        const my=(e.clientY-rect.top)/rect.height*height-pad.top;
+        let closest=null;let minDist=Infinity;
+        data.forEach((d,i)=>{const dx=xScale(d.x)-mx,dy=yScale(d.y)-my,dist=Math.sqrt(dx*dx+dy*dy);if(dist<minDist){minDist=dist;closest={idx:i,x:e.clientX-rect.left,y:e.clientY-rect.top};}});
+        if(minDist<20)setTooltip(closest);else setTooltip(null);
+      },
+      onMouseLeave:()=>setTooltip(null)},
+      React.createElement('g',{transform:`translate(${pad.left},${pad.top})`},
+        [0,0.25,0.5,0.75,1].map((f,i)=>React.createElement('g',{key:"y"+i},
+          React.createElement('line',{x1:0,y1:yScale(maxY*f),x2:W,y2:yScale(maxY*f),stroke:"#1a1a18",strokeDasharray:"3 3"}),
+          React.createElement('text',{x:-6,y:yScale(maxY*f)+4,textAnchor:"end",fill:T.muted,fontSize:8},(maxY*f).toFixed(0))
+        )),
+        [minX,Math.round((minX+maxX)/2),Math.floor(maxX)].map((v,i)=>React.createElement('g',{key:"x"+i},
+          React.createElement('text',{x:xScale(v),y:H+18,textAnchor:"middle",fill:T.muted,fontSize:8},v.toFixed(0)+"%")
+        )),
+        React.createElement('text',{x:W/2,y:H+30,textAnchor:"middle",fill:T.muted,fontSize:8},"Margem Líquida (%)"),
+        React.createElement('text',{x:-35,y:H/2,textAnchor:"middle",fill:T.muted,fontSize:8,transform:`rotate(-90,-35,${H/2})`},"Volume (un/mês)"),
+        React.createElement('line',{x1:avgXpx,y1:0,x2:avgXpx,y2:H,stroke:T.muted,strokeDasharray:"4 4",strokeWidth:1}),
+        React.createElement('text',{x:avgXpx+3,y:10,fill:T.muted,fontSize:8},"Média"),
+        React.createElement('line',{x1:0,y1:avgYpx,x2:W,y2:avgYpx,stroke:T.muted,strokeDasharray:"4 4",strokeWidth:1}),
+        React.createElement('text',{x:W-4,y:avgYpx-4,textAnchor:"end",fill:T.muted,fontSize:8},"Média"),
+        data.map((d,i)=>{
+          const r=Math.sqrt(Math.max(d.z||10,1))*0.8;
+          const c=d.quadrant?.color||T.muted;
+          const isHovered=tooltip&&tooltip.idx===i;
+          return React.createElement('circle',{key:i,cx:xScale(d.x),cy:yScale(d.y),r:isHovered?r+2:r,fill:c,fillOpacity:isHovered?1:0.75,stroke:c,strokeWidth:1});
+        })
+      )
+    ),
+    tooltip&&tooltip.idx!=null&&React.createElement('div',{style:{position:"absolute",left:Math.min(tooltip.x+12,svgW-140),top:Math.max(tooltip.y-80,0),background:"#121210",border:"1px solid #222",borderRadius:8,padding:"9px 13px",fontSize:10,pointerEvents:"none",zIndex:10}},
+      React.createElement('div',{style:{color:T.sandLight,fontWeight:700,marginBottom:4}},data[tooltip.idx].name),
+      React.createElement('div',{style:{color:T.muted}},"Margem: ",React.createElement('b',{style:{color:data[tooltip.idx].netMar>fin.avgNetMar?T.green:T.red}},pct(data[tooltip.idx].netMar))),
+      React.createElement('div',{style:{color:T.muted}},"Volume: ",React.createElement('b',{style:{color:T.sand}},data[tooltip.idx].qty90," un")),
+      React.createElement('div',{style:{color:T.muted}},"Receita: ",React.createElement('b',{style:{color:T.sand}},$(data[tooltip.idx].rev90))),
+      React.createElement('div',{style:{marginTop:4}},React.createElement(Tag,{color:data[tooltip.idx].quadrant.color,xs:true},data[tooltip.idx].quadrant.label))
+    )
+  );
+});
+
+/* ══ COMMAND PARSER ══ */
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+const findProduct=(q,prods)=>{const qn=norm(q);return prods.find(p=>norm(p.name)===qn)||prods.find(p=>norm(p.name).includes(qn))||prods.find(p=>qn.includes(norm(p.name)));};
+const COST_MAP={aluguel:"aluguel",energia:"energia",agua:"agua",gas:"gas",folha:"folha",taxas:"taxas",marketing:"marketing",outros:"outros"};
+const parseCmd=(text,prods,costs)=>{
+  const n=norm(text);
+  let m=n.match(/preco\s+(?:do?\s+|da?\s+)?pizza\s+(?:de?\s+)?(.+?)\s+(?:para|=|:)\s*([\d,.]+)/);
+  if(!m)m=n.match(/preco\s+(?:do?\s+|da?\s+)?(.+?)\s+(?:para|=|:)\s*([\d,.]+)/);
+  if(!m)m=n.match(/(?:altere?|defin[ai]|atualiz[ae]r?)\s+(?:o\s+)?preco\s+(?:do?\s+|da?\s+)?(.+?)\s+(?:para|=|:)\s*([\d,.]+)/);
+  if(m){const val=parseFloat(m[2].replace(",","."));if(val>0){const p=findProduct(m[1],prods);if(p)return{type:"price",pid:p.id,name:p.name,field:"Preço",oldVal:p.price,newVal:val};}}
+  m=n.match(/custo\s+(?:do?\s+|da?\s+)?(.+?)\s+(?:para|=|:)\s*([\d,.]+)/);
+  if(m){const val=parseFloat(m[2].replace(",","."));if(val>=0){const p=findProduct(m[1],prods);if(p)return{type:"vc",pid:p.id,name:p.name,field:"Custo Variável",oldVal:p.vc,newVal:val};}}
+  for(const[kw,fld]of Object.entries(COST_MAP)){
+    if(n.includes(kw)){const sub=n.substring(n.indexOf(kw));const vm=sub.match(/(?:para|=|:)\s*([\d,.]+)/);if(vm){const val=parseFloat(vm[1].replace(",","."));if(val>=0)return{type:"cost",field:fld,fieldLabel:COST_LABELS[fld]||fld,oldVal:costs[fld]||0,newVal:val};}}
+  }
+  m=n.match(/(?:remov[ae]r?|excluir?|inativ[ae]r?)\s+(.+)/);
+  if(m){const p=findProduct(m[1],prods);if(p)return{type:"remove",pid:p.id,name:p.name,field:"Inativar"};}
+  return null;
+};
+
+/* ══ COPILOT ══ */
+const buildContext=(fin,costs)=>{
+  const safe=Array.isArray(fin?.products)?fin.products:[];
+  const conc=calcConcentration(safe);const prios=calcWeekPriorities(fin||{products:[]});
+  const enriched=safe.map(p=>({...p,health:calcHealthScore(p,fin.avgNetMar,fin.avgVol)}));
+  const top5=[...enriched].sort((a,b)=>b.health-a.health).slice(0,5);
+  const low5=[...enriched].sort((a,b)=>a.health-b.health).slice(0,5);
+  return`╔══ CONTEXTO INTERNO — PIZZARIA SUBURBANOS — MARÇO/2025 ══╗\n[FINANCEIRO 30d]\nFaturamento: ${$(fin.totalRev30)} | Lucro Bruto: ${$(fin.totalGP30)} | Custos Fixos: ${$(fin.totalFixed)}\nLucro Líquido: ${$(fin.netProfit30)} | Margem Líquida: ${pct(fin.netMar30)} | M.Bruta: ${pct(fin.grossMar30)}\nBreakeven: ${$(fin.breakeven)}/mês | Ticket Médio: ${$2(fin.avgTicketVal)}\n\n[CUSTOS FIXOS]\n${Object.entries(costs).map(([k,v])=>`${COST_LABELS[k]}: ${$(v)}`).join(" | ")}\n\n[PRODUTOS — ${safe.length} itens]\n${enriched.map(p=>`${p.name} | ${p.cat} | R$${p.price} | MB:${pct(p.grossMar)} | ML:${pct(p.netMar)} | ${p.qty90}un | WoW:${p.wow>=0?"+":""}${p.wow.toFixed(0)}% | Score:${p.health}`).join("\n")}\n\n[PRIORIDADES]\n${prios.map(p=>`[${p.level.toUpperCase()}] ${p.text}`).join("\n")}\n\n[CONCENTRAÇÃO] Top-3 = ${pct(conc.top3Pct)}: ${conc.top3.map(p=>p.name).join(", ")}\n[TOP 5 SAÚDE] ${top5.map(p=>p.name).join(", ")}\n[5 PIORES]    ${low5.map(p=>p.name).join(", ")}`;
+};
+
+const SYSTEM_PROMPT=`Você é o Copiloto FLAV — analista estratégico da Pizzaria Suburbanos.\n\nREGRAS:\n1. Use APENAS os números do CONTEXTO INTERNO.\n2. Se dado não estiver no contexto: "Com os dados disponíveis, não é possível afirmar isso."\n3. Cite valores exatos do contexto.\n4. Para tendências externas: prefixe com "📊 Contexto de mercado:".\n5. Seja direto, concreto, máx. 220 palavras.\n\nFORMATO OBRIGATÓRIO:\n**Diagnóstico:** (1-2 frases)\n**Análise:** (evidências numéricas — máx. 4 itens)\n**Implicação estratégica:** (o que isso muda)\n**Ação sugerida:** (1 ação concreta)\n\nTom: consultor sênior de pizzaria. Direto e humano.`;
+
+const SUGGESTIONS=["Qual é o produto mais rentável?","Como está minha margem este mês?","Quais pizzas devo promover?","Tem algum produto com problema?","Como melhorar o faturamento?","Analise a concentração de receita"];
+const PRESETS_CMD=["Preço da Mussarela para 74","Preço da Calabresa para 76","Custo do Frango com Catupiry para 32","Aluguel para 5000"];
+
+const MsgBubble=memo(({msg})=>{
+  if(msg.role==="user")return React.createElement('div',{style:{display:"flex",justifyContent:"flex-end",marginBottom:14}},React.createElement('div',{style:{maxWidth:"72%",padding:"9px 14px",fontSize:12,lineHeight:1.6,borderRadius:"11px 11px 3px 11px",background:"#161614",border:T.border,color:"#8a8078"}},msg.text));
+  if(msg.role==="system")return React.createElement('div',{style:{marginBottom:12,padding:"9px 13px",borderRadius:9,background:msg.isError?T.red+"0d":T.green+"0d",border:`1px solid ${msg.isError?T.red:T.green}22`,fontSize:11,color:msg.isError?T.red:T.green,fontWeight:600}},msg.text);
+  const parseBlocks=txt=>{
+    const keys=[["diag",/\*\*Diagnóstico:?\*\*/i],["analise",/\*\*Análise:?\*\*/i],["impl",/\*\*Implicação estratégica:?\*\*/i],["acao",/\*\*Ação sugerida:?\*\*/i]];
+    const res={};
+    keys.forEach(([k,rx],i)=>{const nextSrc=keys[i+1]?keys[i+1][1].source:null;const full=new RegExp(rx.source+"\\s*([\\s\\S]*?)"+(nextSrc?"(?=\\*\\*"+nextSrc+"|$)":"$"),"i");const m=txt.match(full);if(m)res[k]=m[1].trim();});
+    return Object.keys(res).length>=2?res:null;
+  };
+  const blocks=msg.text?parseBlocks(msg.text):null;
+  return React.createElement('div',{style:{display:"flex",gap:10,marginBottom:18,alignItems:"flex-start",animation:"fadeIn 0.3s ease"}},
+    React.createElement('div',{style:{width:26,height:26,borderRadius:"50%",background:T.sand,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,color:T.black,fontWeight:900,flexShrink:0,fontFamily:"Georgia,serif",marginTop:2}},"F"),
+    React.createElement('div',{style:{flex:1,maxWidth:"90%"}},
+      blocks?React.createElement(React.Fragment,null,
+        blocks.diag&&React.createElement('div',{style:{fontSize:13,color:T.sandLight,lineHeight:1.65,fontWeight:500,marginBottom:10}},blocks.diag),
+        blocks.analise&&React.createElement('div',{style:{fontSize:12,color:"#A8A090",lineHeight:1.75,whiteSpace:"pre-wrap",marginBottom:8}},blocks.analise),
+        blocks.impl&&React.createElement('div',{style:{marginBottom:8,padding:"9px 13px",background:"#0e0e0c",border:`1px solid ${T.edge}`,borderRadius:7}},React.createElement('div',{style:{fontSize:8,color:T.muted,letterSpacing:"0.1em",marginBottom:4}},"IMPLICAÇÃO"),React.createElement('div',{style:{fontSize:12,color:"#aaa",lineHeight:1.6}},blocks.impl)),
+        blocks.acao&&React.createElement('div',{style:{padding:"9px 13px",background:T.accent+"0d",border:`1px solid ${T.accent}22`,borderRadius:7}},React.createElement('div',{style:{fontSize:8,color:T.accent,letterSpacing:"0.1em",fontWeight:700,marginBottom:4}},"AÇÃO SUGERIDA"),React.createElement('div',{style:{fontSize:12,color:"#bba880",lineHeight:1.6}},blocks.acao))
+      ):React.createElement('div',{style:{fontSize:13,color:"#b0a898",lineHeight:1.75,whiteSpace:"pre-wrap"}},msg.text),
+      msg._local&&React.createElement('div',{style:{fontSize:8,color:T.orange,letterSpacing:"0.1em",marginTop:6}},"⚡ ANÁLISE LOCAL · IA offline")
+    )
+  );
+});
+
+const ConfirmPanel=memo(({cmd,onConfirm,onCancel})=>{
+  const isRemove=cmd.type==="remove";const accent=isRemove?T.red:T.green;
+  return React.createElement('div',{style:{marginBottom:12,background:accent+"0a",border:`2px solid ${accent}44`,borderRadius:12,padding:"14px 16px"}},
+    React.createElement('div',{style:{fontSize:9,color:accent,fontWeight:800,letterSpacing:"0.12em",marginBottom:10}},isRemove?"⚠ CONFIRMAR INATIVAÇÃO":"◈ CONFIRMAR ALTERAÇÃO"),
+    React.createElement('div',{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}},
+      [{l:"Campo",v:cmd.field||"—"},{l:"Item",v:cmd.name||cmd.fieldLabel||"—"},{l:"Valor Atual",v:cmd.oldVal!=null?`R$ ${_n(cmd.oldVal).toFixed(2)}`:"—"},{l:"Novo Valor",v:cmd.newVal!=null?`R$ ${_n(cmd.newVal).toFixed(2)}`:(isRemove?"Inativo":"Ativo")}].map(({l,v})=>
+        React.createElement('div',{key:l,style:{background:T.dark,borderRadius:8,padding:"8px 11px"}},React.createElement('div',{style:{fontSize:8,color:T.muted,marginBottom:3}},l),React.createElement('div',{style:{fontSize:12,color:T.sand,fontWeight:700}},v))
+      )
+    ),
+    React.createElement('div',{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}},
+      React.createElement('button',{onClick:onConfirm,style:{background:accent+"22",border:`1px solid ${accent}55`,borderRadius:8,padding:"9px 0",fontSize:11,fontWeight:800,color:accent,cursor:"pointer",fontFamily:"inherit"}},isRemove?"✕ Inativar":"✓ Confirmar"),
+      React.createElement('button',{onClick:onCancel,style:{background:"transparent",border:`1px solid ${T.edge}`,borderRadius:8,padding:"9px 0",fontSize:11,color:T.muted,cursor:"pointer",fontFamily:"inherit"}},"Cancelar"))
+  );
+});
+
+const Copilot=memo(()=>{
+  const{fin,costs,updateProduct,updateCosts}=useApp();
+  const[msgs,setMsgs]=useState([{role:"assistant",text:"**Diagnóstico:** Copiloto FLAV ativo — dados da Pizzaria Suburbanos carregados.\n\n**Análise:** 28 produtos monitorados · 30 dias de histórico hipotético (março/2025) · custos configurados.\n\n**Implicação estratégica:** Posso analisar rentabilidade por pizza, identificar oportunidades e executar alterações diretamente.\n\n**Ação sugerida:** Pergunte sobre margens, volume ou peça uma análise estratégica."}]);
+  const[input,setInput]=useState("");const[loading,setLoading]=useState(false);const[pending,setPending]=useState(null);
+  const bottomRef=useRef(null);const abortRef=useRef(null);const loadRef=useRef(false);const coolRef=useRef(false);
+  const cbRef=useRef({state:"closed",fails:0,openUntil:0});const[apiSt,setApiSt]=useState("ok");
+
+  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:"smooth"});},[msgs,loading]);
+
+  const localFallback=useCallback(()=>{
+    const f=fin||{};const nm=f.netMar30||0;const rev=f.totalRev30||0;const profit=f.netProfit30||0;
+    const best=(f.products||[]).slice().sort((a,b)=>b.netProfit90-a.netProfit90).slice(0,3).map(p=>p.name).join(", ")||"—";
+    const bad=(f.products||[]).filter(p=>p.netMar<0).map(p=>p.name).join(", ")||"nenhum";
+    return`**Diagnóstico:** Análise local (IA offline). Dados reais do sistema.\n\n**Análise:**\n• Margem líquida: ${pct(nm)} (${nm>15?"saudável":nm>8?"atenção":"crítico"})\n• Faturamento 30d: ${$(rev)}\n• Lucro líquido: ${$(profit)}\n• Mais rentáveis: ${best}\n• Margem negativa: ${bad}\n\n**Implicação estratégica:** ${nm<8?"Margem abaixo de 8% — revisar custos ou preços urgente.":nm<15?"Margem em zona de atenção.":"Operação saudável para uma pizzaria."}\n\n**Ação sugerida:** Reconecte à internet e reenvie.`;
+  },[fin]);
+
+  const callAPI=useCallback(async(text,hist,signal)=>{
+    const cb=cbRef.current;
+    if(cb.state==="open"){if(Date.now()<cb.openUntil)throw new Error("cb_open");cb.state="half-open";}
+    const ctx=buildContext(fin,costs);
+    const sys=`${SYSTEM_PROMPT}\n\n${ctx}`;
+    const body=JSON.stringify({model:"claude-sonnet-4-5",max_tokens:800,system:sys.slice(0,6000),messages:[...hist.slice(-6).map(m=>({role:m.role==="assistant"?"assistant":"user",content:m.text.slice(0,1000)})),{role:"user",content:text.slice(0,1500)}]});
+    for(let i=0;i<=2;i++){
+      if(signal.aborted)throw new DOMException("","AbortError");
+      if(i>0)await new Promise(r=>setTimeout(r,[1500,4000,10000][i-1]));
+      const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal,headers:{"Content-Type":"application/json"},body});
+      if(r.status===429){cbRef.current.fails++;if(cbRef.current.fails>=3){cbRef.current={state:"open",fails:0,openUntil:Date.now()+45000};setApiSt("degraded");}if(i<2)continue;throw new Error("429");}
+      if(r.status>=500&&i<2)continue;if(!r.ok)throw new Error("http_"+r.status);
+      const d=await r.json();const t=(d.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("").trim();
+      if(!t)throw new Error("empty");cbRef.current={state:"closed",fails:0,openUntil:0};if(apiSt!=="ok")setApiSt("ok");return t;
+    }
+    throw new Error("max_retries");
+  },[fin,costs,apiSt]);
+
+  const send=useCallback(async(textOv)=>{
+    const raw=(textOv!=null?textOv:input).replace(/<[^>]*>/g,"").trim().slice(0,2000);
+    if(!raw||loadRef.current||coolRef.current)return;
+    const cmd=parseCmd(raw,fin.products||[],costs);
+    if(cmd){setInput("");setMsgs(p=>[...p,{role:"user",text:raw}]);setPending(cmd);return;}
+    coolRef.current=true;setTimeout(()=>{coolRef.current=false;},900);
+    if(abortRef.current)try{abortRef.current.abort();}catch(_){}
+    const ctrl=new AbortController();abortRef.current=ctrl;
+    setInput("");setMsgs(p=>[...p,{role:"user",text:raw}]);setLoading(true);loadRef.current=true;
+    const to=setTimeout(()=>{try{ctrl.abort();}catch(_){}},60000);
+    try{
+      const txt=await callAPI(raw,msgs,ctrl.signal);clearTimeout(to);setMsgs(p=>[...p,{role:"assistant",text:txt}]);
+    }catch(e){
+      clearTimeout(to);if(e?.name==="AbortError"){setLoading(false);loadRef.current=false;return;}
+      const isOffline=e?.message==="max_retries"||e?.message==="cb_open"||(e?.name==="TypeError"&&e?.message?.includes("fetch"));
+      if(isOffline){setApiSt("offline");setMsgs(p=>[...p,{role:"assistant",text:localFallback(),_local:true}]);}
+      else{setApiSt("degraded");setMsgs(p=>[...p,{role:"system",isError:true,text:"Falha temporária. Tente novamente em 30s."}]);}
+    }
+    setLoading(false);loadRef.current=false;
+  },[input,msgs,fin,costs,callAPI,localFallback]);
+
+  const execCmd=useCallback((cmd)=>{
+    if(cmd.type==="price")updateProduct(cmd.pid,{price:cmd.newVal});
+    if(cmd.type==="vc")updateProduct(cmd.pid,{vc:cmd.newVal});
+    if(cmd.type==="remove")updateProduct(cmd.pid,{_removed:true});
+    if(cmd.type==="cost"){const nc={...costs,[cmd.field]:cmd.newVal};updateCosts(nc,`Copiloto → ${cmd.fieldLabel}`);}
+    setPending(null);
+    const label=cmd.type==="remove"?"inativado":`${cmd.field}: R$ ${_n(cmd.oldVal).toFixed(2)} → R$ ${_n(cmd.newVal).toFixed(2)}`;
+    setMsgs(p=>[...p,{role:"assistant",text:`**Diagnóstico:** Alteração executada.\n\n**Análise:** ${cmd.name||cmd.fieldLabel||"—"} — ${label}\n\n**Implicação estratégica:** Motor recalculado. Verifique o impacto no Dashboard.\n\n**Ação sugerida:** Confira a Matriz Estratégica para visualizar a mudança de posição.`}]);
+  },[costs,updateProduct,updateCosts]);
+
+  return React.createElement('div',{style:{display:"flex",flexDirection:"column",height:"calc(100vh - 80px)"}},
+    React.createElement(SH,{eyebrow:"Pizzaria Suburbanos · IA",title:"Copiloto FLAV"}),
+    React.createElement('div',{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16,padding:"10px 16px",background:T.panel,border:"1px solid #2C2C28",borderRadius:10}},
+      React.createElement('div',{style:{display:"flex",gap:16}},
+        [{l:"Margem Líquida",v:pct(fin.netMar30),c:fin.netMar30>15?T.green:fin.netMar30>8?T.accent:T.red},{l:"Lucro Líquido",v:$(fin.netProfit30),c:fin.netProfit30>0?T.green:T.red},{l:"Pizzas",v:String(fin.products.length),c:T.sand},{l:"Alertas",v:String(fin.products.filter(p=>p.netMar<0).length+(fin.netMar30<8?1:0)),c:fin.products.filter(p=>p.netMar<0).length>0?T.red:T.green}].map(({l,v,c})=>
+          React.createElement('div',{key:l,style:{textAlign:"center"}},React.createElement('div',{style:{fontSize:8,color:T.muted,letterSpacing:"0.1em",marginBottom:2}},l),React.createElement('div',{style:{fontSize:13,fontWeight:800,color:c,fontVariantNumeric:"tabular-nums"}},v)))
+      ),
+      React.createElement('div',{style:{display:"flex",alignItems:"center",gap:5}},
+        React.createElement('div',{style:{width:5,height:5,borderRadius:"50%",background:apiSt==="ok"?T.green:apiSt==="degraded"?T.orange:T.red}}),
+        React.createElement('span',{style:{fontSize:9,color:T.muted}},apiSt==="ok"?"IA ativa":apiSt==="degraded"?"IA com latência":"IA offline"))
+    ),
+    React.createElement('div',{style:{display:"grid",gridTemplateColumns:"1fr 240px",gap:16,flex:1,minHeight:0}},
+      React.createElement('div',{style:{display:"flex",flexDirection:"column"}},
+        React.createElement('div',{style:{flex:1,overflowY:"auto",marginBottom:12,background:T.panel,border:"1px solid #2C2C28",borderRadius:12,padding:"20px"}},
+          msgs.map((msg,i)=>React.createElement(MsgBubble,{key:i,msg})),
+          loading&&React.createElement('div',{style:{display:"flex",gap:10,alignItems:"center",marginBottom:14}},
+            React.createElement('div',{style:{width:26,height:26,borderRadius:"50%",background:T.sand,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,color:T.black,fontWeight:900,fontFamily:"Georgia,serif",flexShrink:0}},"F"),
+            React.createElement('div',{style:{display:"flex",gap:4}},[0,1,2].map(i=>React.createElement('div',{key:i,style:{width:5,height:5,borderRadius:"50%",background:T.muted,animation:"dot 1.2s infinite",animationDelay:`${i*0.22}s`}})))
+          ),
+          React.createElement('div',{ref:bottomRef})
+        ),
+        pending&&React.createElement(ConfirmPanel,{cmd:pending,onConfirm:()=>execCmd(pending),onCancel:()=>setPending(null)}),
+        React.createElement('div',{style:{display:"flex",gap:8,background:T.panel,border:"1px solid #2C2C28",borderRadius:11,padding:"3px 3px 3px 15px",alignItems:"center"}},
+          React.createElement('input',{value:input,onChange:e=>setInput(e.target.value),onKeyDown:e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}},placeholder:"Pergunte sobre suas pizzas ou dê um comando…",disabled:loading,style:{flex:1,background:"transparent",border:"none",fontSize:12,color:T.sand,outline:"none",fontFamily:"inherit",padding:"9px 0",opacity:loading?0.5:1}}),
+          React.createElement('button',{onClick:()=>send(),disabled:loading||!input.trim(),style:{background:loading||!input.trim()?"#1c1c1a":T.sand,color:loading||!input.trim()?T.muted:T.black,border:"none",borderRadius:8,padding:"8px 18px",fontSize:11,fontWeight:800,cursor:loading||!input.trim()?"not-allowed":"pointer",fontFamily:"inherit",flexShrink:0}},loading?"…":"Enviar")
+        )
+      ),
+      React.createElement('div',{style:{display:"flex",flexDirection:"column",gap:10,overflowY:"auto"}},
+        React.createElement(Panel,null,React.createElement(PL,null,"Sugestões"),SUGGESTIONS.map((s,i)=>React.createElement('button',{key:i,onClick:()=>{if(!loading)send(s);},disabled:loading,style:{display:"block",width:"100%",textAlign:"left",padding:"8px 10px",borderRadius:7,background:"#0d0d0c",border:T.border,cursor:loading?"not-allowed":"pointer",fontFamily:"inherit",fontSize:10,color:"#807870",marginBottom:6,lineHeight:1.45,opacity:loading?0.4:1}},s))),
+        React.createElement(Panel,null,React.createElement(PL,null,"Comandos Diretos"),PRESETS_CMD.map((c,i)=>React.createElement('button',{key:i,onClick:()=>{if(!loading)setInput(c);},style:{display:"block",width:"100%",textAlign:"left",padding:"6px 9px",borderRadius:6,background:"#0d0d0c",border:T.border,cursor:"pointer",fontFamily:"inherit",fontSize:9,color:T.accent,marginBottom:5,fontStyle:"italic"}},`"${c}"`))),
+        React.createElement(Panel,null,React.createElement(PL,null,"Prioridades"),calcWeekPriorities(fin).map((p,i)=>{const c={critical:T.red,warning:T.orange,success:T.green,info:T.blue}[p.level];return React.createElement('div',{key:i,style:{display:"flex",gap:8,padding:"8px 10px",borderRadius:7,background:T.dark,border:`1px solid ${c}22`,marginBottom:6}},React.createElement('span',{style:{color:c,fontSize:12,flexShrink:0}},p.icon),React.createElement('span',{style:{fontSize:10,color:T.sandMid,lineHeight:1.5}},p.text));}))
+      )
+    )
+  );
+});
+
+/* ══ DASHBOARD ══ */
+const Dashboard=memo(()=>{
+  const{fin}=useApp();
+  const slice=fin.dayAgg||DAILY_AGG;
+  const rev=useMemo(()=>slice.reduce((a,d)=>a+d.revenue,0),[slice]);
+  const gp=useMemo(()=>slice.reduce((a,d)=>a+d.grossProfit,0),[slice]);
+  const qty=useMemo(()=>slice.reduce((a,d)=>a+d.orders,0),[slice]);
+  const gm=rev>0?(gp/rev*100):0;
+  const catData=useMemo(()=>{const cats={};fin.products.forEach(p=>{if(!cats[p.cat])cats[p.cat]={cat:p.cat,rev:0,gp:0};cats[p.cat].rev+=p.rev90;cats[p.cat].gp+=p.gp90;});return Object.values(cats);},[fin]);
+  const topVol=useMemo(()=>[...fin.products].filter(p=>p.cat!=="Bebidas").sort((a,b)=>b.qty90-a.qty90).slice(0,8),[fin]);
+  const prios=useMemo(()=>calcWeekPriorities(fin),[fin]);
+  const pc={critical:T.red,warning:T.orange,success:T.green,info:T.blue};
+
+  return React.createElement(React.Fragment,null,
+    React.createElement(SH,{eyebrow:"Pizzaria Suburbanos · Março 2025",title:"Dashboard — 30 dias"}),
+    React.createElement('div',{style:{marginBottom:14,padding:"8px 14px",background:T.accent+"10",border:`1px solid ${T.accent}22`,borderRadius:8,fontSize:10,color:T.accent}},
+      "⚡ Dados hipotéticos simulados para março/2025. Volumes gerados com padrão real de pizzaria (pico sex/sáb/dom)."),
+    React.createElement('div',{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginBottom:14}},
+      React.createElement(KPI,{label:"Faturamento (30d)",value:$(rev),color:T.sand}),
+      React.createElement(KPI,{label:"Lucro Bruto (30d)",value:$(gp),color:T.green}),
+      React.createElement(KPI,{label:"Margem Bruta",value:pct(gm),color:gm>60?T.green:gm>45?T.accent:T.red}),
+      React.createElement(KPI,{label:"Volume Total",value:qty.toLocaleString("pt-BR"),sub:"itens vendidos"})
+    ),
+    React.createElement('div',{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginBottom:16}},
+      React.createElement(KPI,{label:"Lucro Líquido",value:$(fin.netProfit30),color:fin.netProfit30>0?T.green:T.red}),
+      React.createElement(KPI,{label:"Margem Líquida",value:pct(fin.netMar30),color:fin.netMar30>15?T.green:fin.netMar30>8?T.accent:T.red}),
+      React.createElement(KPI,{label:"Ticket Médio/item",value:$2(fin.avgTicketVal),sub:"por unidade vendida"}),
+      React.createElement(KPI,{label:"Ponto de Equilíbrio",value:$(fin.breakeven),sub:"/mês"})
+    ),
+    React.createElement('div',{style:{display:"grid",gridTemplateColumns:"2fr 1fr",gap:12,marginBottom:12}},
+      React.createElement(Panel,null,
+        React.createElement(PL,null,"Receita & Lucro Bruto Diário — Março/2025"),
+        React.createElement(AreaChartNative,{data:slice,width:580,height:220})
+      ),
+      React.createElement(Panel,null,
+        React.createElement(PL,null,"Receita por Categoria"),
+        React.createElement(HBarDual,{data:catData,height:220})
+      )
+    ),
+    React.createElement('div',{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}},
+      React.createElement(Panel,null,
+        React.createElement(PL,null,"Top Pizzas — Volume (30d)"),
+        React.createElement(HBarChart,{data:topVol,xKey:"qty90",yKey:"name",colors:Array(topVol.length).fill(T.accent),height:200,showLabels:true})
+      ),
+      React.createElement(Panel,null,
+        React.createElement(PL,null,"Prioridades do Mês"),
+        prios.map((p,i)=>React.createElement('div',{key:i,style:{display:"flex",gap:10,padding:"10px 12px",borderRadius:9,background:T.dark,border:`1px solid ${pc[p.level]}22`,marginBottom:8}},
+          React.createElement('span',{style:{color:pc[p.level],fontSize:14,flexShrink:0}},p.icon),
+          React.createElement('span',{style:{fontSize:11,color:T.sandMid,lineHeight:1.6}},p.text)))
+      )
+    )
+  );
+});
+
+/* ══ MATRIZ ESTRATÉGICA ══ */
+const MatrizEstrategica=memo(()=>{
+  const{fin}=useApp();
+  const enriched=useMemo(()=>fin.products.map(p=>({...p,health:calcHealthScore(p,fin.avgNetMar,fin.avgVol),quadrant:getQuadrant(p.netMar,p.qty90,fin.avgNetMar,fin.avgVol)})),[fin]);
+  const[filter,setFilter]=useState("all");
+  const cats=["all","Salgadas Tradicionais","Salgadas Premium","Doces","Bebidas"];
+  const filtered=filter==="all"?enriched:enriched.filter(p=>p.cat===filter);
+  const scatterData=filtered.map(p=>({...p,x:parseFloat(p.netMar.toFixed(1)),y:p.qty90,z:Math.max(p.rev90/100,10)}));
+  const quadrantColors={"Estrela":T.accent,"Oportunidade":T.green,"Popular":T.orange,"Problema":T.red};
+  const quadrantDescs={"Estrela":"Alta margem + alto volume — proteger e expandir","Oportunidade":"Alta margem + baixo volume — promover mais","Popular":"Baixa margem + alto volume — otimizar custos","Problema":"Baixa margem + baixo volume — revisar ou descontinuar"};
+  const byQuadrant={"Estrela":[],"Oportunidade":[],"Popular":[],"Problema":[]};
+  enriched.forEach(p=>{if(byQuadrant[p.quadrant.label])byQuadrant[p.quadrant.label].push(p);});
+
+  // For grossMar bar chart in Matriz
+  const grossMarData=[...fin.products].filter(p=>p.cat!=="Bebidas").sort((a,b)=>b.grossMar-a.grossMar);
+  const grossMarColors=grossMarData.map(p=>p.grossMar>60?T.green:p.grossMar>50?T.accent:T.red);
+
+  return React.createElement(React.Fragment,null,
+    React.createElement(SH,{eyebrow:"Pizzaria Suburbanos · Posicionamento",title:"Matriz Estratégica"}),
+    React.createElement('div',{style:{marginBottom:16,display:"flex",gap:6,flexWrap:"wrap"}},
+      cats.map(c=>React.createElement('button',{key:c,onClick:()=>setFilter(c),style:{padding:"4px 12px",borderRadius:999,fontSize:10,fontWeight:700,cursor:"pointer",fontFamily:"inherit",background:filter===c?T.sand:"transparent",color:filter===c?T.black:T.muted,border:`1px solid ${filter===c?T.sand:T.edge}`}},c==="all"?"Todos":c))
+    ),
+    React.createElement('div',{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:16}},
+      Object.entries(quadrantColors).map(([k,c])=>React.createElement('div',{key:k,style:{background:T.panel,border:`1px solid ${c}33`,borderRadius:10,padding:"10px 14px",borderLeft:`3px solid ${c}`}},
+        React.createElement('div',{style:{fontSize:11,fontWeight:800,color:c,marginBottom:4}},k),
+        React.createElement('div',{style:{fontSize:9,color:T.muted,lineHeight:1.5}},quadrantDescs[k]),
+        React.createElement('div',{style:{fontSize:14,fontWeight:900,color:T.sand,marginTop:6}},(filter==="all"?enriched:filtered).filter(p=>p.quadrant.label===k).length," itens")))
+    ),
+    React.createElement('div',{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:16}},
+      React.createElement(Panel,null,
+        React.createElement(PL,null,"Margem Líquida × Volume — cada ponto = 1 produto"),
+        React.createElement(ScatterChartNative,{data:scatterData,avgX:fin.avgNetMar,avgY:fin.avgVol,fin,height:300})
+      ),
+      React.createElement(Panel,null,
+        React.createElement(PL,null,"Produtos por Quadrante"),
+        React.createElement('div',{style:{overflowY:"auto",maxHeight:300}},
+          Object.entries(byQuadrant).filter(([,v])=>v.length>0).map(([q,prods])=>
+            React.createElement('div',{key:q,style:{marginBottom:14}},
+              React.createElement('div',{style:{display:"flex",alignItems:"center",gap:6,marginBottom:6}},
+                React.createElement('div',{style:{width:8,height:8,borderRadius:"50%",background:quadrantColors[q]}}),
+                React.createElement('span',{style:{fontSize:9,fontWeight:800,color:quadrantColors[q],letterSpacing:"0.1em"}},q.toUpperCase())),
+              [...prods].filter(p=>filter==="all"||p.cat===filter).sort((a,b)=>b.rev90-a.rev90).map(p=>
+                React.createElement('div',{key:p.id,style:{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"5px 8px",borderRadius:6,background:T.dark,marginBottom:3}},
+                  React.createElement('span',{style:{fontSize:10,color:T.sandMid,flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}},p.name),
+                  React.createElement('div',{style:{display:"flex",gap:8,flexShrink:0}},
+                    React.createElement('span',{style:{fontSize:9,color:p.netMar>0?T.green:T.red,fontVariantNumeric:"tabular-nums"}},pct(p.netMar)),
+                    React.createElement('span',{style:{fontSize:9,color:T.subtle,fontVariantNumeric:"tabular-nums"}},p.qty90+"un"))
+                )
+              )
+            )
+          )
+        )
+      )
+    ),
+    React.createElement(Panel,null,
+      React.createElement(PL,null,"Margem Bruta por Pizza (%) — referência 60%"),
+      React.createElement(HBarChart,{data:grossMarData,xKey:"grossMar",yKey:"name",colors:grossMarColors,height:Math.max(grossMarData.length*22+50,200),xUnit:"%",refLine:60,refColor:T.accent,maxXOverride:100,showLabels:true})
+    )
+  );
+});
+
+/* ══ ALERTS ══ */
+const Alerts=memo(()=>{
+  const{fin}=useApp();
+  const colors={critical:T.red,warning:T.orange,success:T.green,info:T.blue};
+  const labels={critical:"CRÍTICO",warning:"ATENÇÃO",success:"POSITIVO",info:"INSIGHT"};
+  const alerts=useMemo(()=>{
+    const list=[];
+    fin.products.filter(p=>p.netMar<0).forEach(p=>list.push({type:"critical",product:p.name,cat:p.cat,date:"Agora",msg:`Margem líquida negativa (${pct(p.netMar)}). Preço R$${p.price} não cobre custo total de ${$2(p.totalCostUnit)}.`}));
+    detectAnomalies(fin.products).filter(a=>a.type==="queda").forEach(a=>{const p=fin.products.find(x=>x.id===a.pid);list.push({type:"warning",product:a.name,cat:p?.cat||"",date:"7 dias",msg:`Queda de ${Math.abs(a.wow).toFixed(0)}% no volume semana a semana.`});});
+    if(fin.netMar30<8)list.push({type:"critical",product:"Margem Geral",cat:"Financeiro",date:"Agora",msg:`Margem líquida ${pct(fin.netMar30)} — abaixo do mínimo recomendado de 8% para pizzarias.`});
+    if(fin.netMar30>15)list.push({type:"success",product:"Margem Geral",cat:"Financeiro",date:"Agora",msg:`Margem líquida ${pct(fin.netMar30)} — acima de 15%. Operação saudável.`});
+    detectAnomalies(fin.products).filter(a=>a.type==="crescimento").forEach(a=>{const p=fin.products.find(x=>x.id===a.pid);list.push({type:"success",product:a.name,cat:p?.cat||"",date:"7 dias",msg:`Crescimento de ${a.wow.toFixed(0)}% no volume esta semana.`});});
+    const conc=calcConcentration(fin.products);
+    if(conc.top3Pct>50)list.push({type:"info",product:"Concentração",cat:"Estratégico",date:"30 dias",msg:`${conc.top3Pct.toFixed(0)}% da receita em ${conc.top3.map(p=>p.name).join(", ")}.`});
+    fin.products.filter(p=>p.grossMar>65&&p.qty90<fin.avgVol*0.4).forEach(p=>list.push({type:"info",product:p.name,cat:p.cat,date:"30 dias",msg:`Margem bruta excelente (${pct(p.grossMar)}) com volume baixo — oportunidade de promoção.`}));
+    fin.products.filter(p=>p.cat!=="Bebidas"&&p.grossMar<50).forEach(p=>list.push({type:"warning",product:p.name,cat:p.cat,date:"30 dias",msg:`Margem bruta ${pct(p.grossMar)} — abaixo de 50% para pizza. Revisar insumos ou preço.`}));
+    return list;
+  },[fin]);
+
+  return React.createElement(React.Fragment,null,
+    React.createElement(SH,{eyebrow:"Pizzaria Suburbanos · Monitoramento",title:"Avisos Inteligentes"}),
+    React.createElement('div',{style:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginBottom:20}},
+      ["critical","warning","success","info"].map(t=>React.createElement('div',{key:t,style:{background:T.dark,border:`1px solid ${colors[t]}22`,borderRadius:10,padding:"12px 15px",display:"flex",gap:10,alignItems:"center"}},
+        React.createElement('div',{style:{fontSize:9,color:colors[t],fontWeight:700,letterSpacing:"0.14em",width:60}},labels[t]),
+        React.createElement('div',{style:{fontSize:22,fontWeight:800,color:T.sand}},alerts.filter(a=>a.type===t).length)))
+    ),
+    React.createElement('div',{style:{display:"flex",flexDirection:"column",gap:8}},
+      alerts.map((a,i)=>React.createElement('div',{key:i,style:{background:T.panel,borderLeft:`2.5px solid ${colors[a.type]}`,border:`1px solid ${colors[a.type]}18`,borderRadius:11,padding:"13px 17px",animation:"fadeIn 0.3s ease"}},
+        React.createElement('div',{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}},
+          React.createElement('div',null,
+            React.createElement('div',{style:{display:"flex",gap:7,alignItems:"center",marginBottom:6}},
+              React.createElement(Tag,{color:colors[a.type],xs:true},labels[a.type]),
+              React.createElement('span',{style:{fontSize:12,fontWeight:700,color:T.sandLight}},a.product),
+              React.createElement('span',{style:{fontSize:9,color:T.muted}},"· "+a.cat)),
+            React.createElement('div',{style:{fontSize:12,color:"#A8A090",lineHeight:1.6}},a.msg)),
+          React.createElement('span',{style:{fontSize:9,color:T.subtle,marginLeft:14,whiteSpace:"nowrap"}},a.date))))
+    )
+  );
+});
+
+/* ══ INLINE EDITOR ══ */
+const InlineEd=memo(({value,onSave})=>{
+  const[ed,setEd]=useState(false);const[draft,setDraft]=useState("");const ref=useRef(null);
+  const open=()=>{setDraft(String(value));setEd(true);};const cancel=()=>setEd(false);
+  const save=()=>{const v=parseFloat(draft);if(!isNaN(v)&&v>=0)onSave(v);setEd(false);};
+  const kd=e=>{if(e.key==="Enter"){e.preventDefault();save();}if(e.key==="Escape"){e.preventDefault();cancel();}};
+  useEffect(()=>{if(ed)ref.current?.focus();},[ed]);
+  if(ed)return React.createElement('div',{style:{display:"inline-flex",alignItems:"center",gap:4}},
+    React.createElement('span',{style:{fontSize:9,color:T.muted}},"R$"),
+    React.createElement('input',{ref,type:"number",value:draft,onChange:e=>setDraft(e.target.value),onKeyDown:kd,onBlur:save,style:{width:60,background:"#0e0e0d",border:`1px solid ${T.accent}88`,borderRadius:5,padding:"2px 5px",fontSize:11,color:T.sand,outline:"none",fontFamily:"inherit"}}),
+    React.createElement('button',{onClick:save,style:{background:"none",border:"none",cursor:"pointer",color:T.green,fontSize:12,padding:0}},"✓"),
+    React.createElement('button',{onClick:cancel,style:{background:"none",border:"none",cursor:"pointer",color:T.muted,fontSize:12,padding:0}},"✕")
+  );
+  return React.createElement('button',{onClick:open,style:{background:"none",border:"none",cursor:"pointer",padding:"2px 4px",borderRadius:4,fontFamily:"inherit",color:T.sand,fontSize:11,fontWeight:600,fontVariantNumeric:"tabular-nums",borderBottom:`1px dashed ${T.muted}44`}},`R$ ${_n(value).toFixed(2).replace(".",",")}`);
+});
+
+/* ══ CARDÁPIO ══ */
+const MenuAnalysis=memo(()=>{
+  const{fin,overrides,updateProduct,resetProduct}=useApp();
+  const[sort,setSort]=useState("rev90");
+  const enriched=useMemo(()=>fin.products.map(p=>({...p,health:calcHealthScore(p,fin.avgNetMar,fin.avgVol),quadrant:getQuadrant(p.netMar,p.qty90,fin.avgNetMar,fin.avgVol),isEdited:!!overrides[p.id]})),[fin,overrides]);
+  const sorted=useMemo(()=>[...enriched].sort((a,b)=>b[sort]-a[sort]),[enriched,sort]);
+
+  return React.createElement(React.Fragment,null,
+    React.createElement(SH,{eyebrow:"Pizzaria Suburbanos · Cardápio",title:"Análise de Produtos"}),
+    React.createElement('div',{style:{background:T.panel,border:`1px solid ${T.accent}1a`,borderRadius:10,padding:"10px 16px",marginBottom:16,fontSize:11,color:"#A89070"}},"◈ Clique em qualquer preço ou custo variável para editar inline. Alterações recalculam margens imediatamente."),
+    React.createElement(Panel,null,
+      React.createElement('div',{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}},
+        React.createElement(PL,null,`${sorted.length} produtos`),
+        React.createElement('div',{style:{display:"flex",gap:5}},
+          [["rev90","Receita"],["netMar","M.Líquida"],["grossMar","M.Bruta"],["qty90","Volume"],["health","Saúde"]].map(([k,l])=>
+            React.createElement('button',{key:k,onClick:()=>setSort(k),style:{fontSize:9,padding:"4px 10px",borderRadius:999,cursor:"pointer",fontFamily:"inherit",fontWeight:700,background:sort===k?T.sand:"transparent",color:sort===k?T.black:T.muted,border:`1px solid ${sort===k?T.sand:T.edge}`}},l))
+        )
+      ),
+      React.createElement('div',{style:{overflowX:"auto"}},
+        React.createElement('table',{style:{width:"100%",borderCollapse:"collapse",fontSize:11,minWidth:860}},
+          React.createElement('thead',null,
+            React.createElement('tr',{style:{borderBottom:`1px solid ${T.edge}`}},
+              ["#","Produto","Cat.","Preço ✎","C.Var ✎","M.Bruta","M.Líquida","Volume","WoW","Saúde","Quadrante",""].map(h=>React.createElement('th',{key:h,style:{padding:"7px 9px",textAlign:"left",fontSize:8,color:h.includes("✎")?T.accent:"#383430",letterSpacing:"0.12em",fontWeight:700}},h))
+            )
+          ),
+          React.createElement('tbody',null,
+            sorted.map((p,i)=>{
+              const raw=RAW_PRODUCTS.find(r=>r.id===p.id);
+              return React.createElement('tr',{key:p.id,style:{borderBottom:"1px solid #111",background:p.isEdited?T.accent+"07":i%2===0?"transparent":"#0d0d0c"}},
+                React.createElement('td',{style:{padding:"9px",color:"#4A4640",fontSize:8}},i+1),
+                React.createElement('td',{style:{padding:"9px",color:T.sandLight,fontWeight:500,maxWidth:150}},
+                  React.createElement('div',{style:{display:"flex",alignItems:"center",gap:5}},
+                    p.isEdited&&React.createElement('span',{style:{width:5,height:5,borderRadius:"50%",background:T.accent,flexShrink:0}}),
+                    React.createElement('span',{style:{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}},p.name))),
+                React.createElement('td',{style:{padding:"9px",color:T.muted,fontSize:9,whiteSpace:"nowrap"}},p.cat.split(" ")[0]),
+                React.createElement('td',{style:{padding:"6px 9px"}},
+                  React.createElement(InlineEd,{value:p.price,onSave:v=>updateProduct(p.id,{price:v})}),
+                  p.isEdited&&raw&&raw.price!==p.price&&React.createElement('div',{style:{fontSize:8,color:"#3a3630",textDecoration:"line-through",marginTop:1}},`R$ ${raw.price},00`)),
+                React.createElement('td',{style:{padding:"6px 9px"}},
+                  React.createElement(InlineEd,{value:p.vc,onSave:v=>updateProduct(p.id,{vc:v})}),
+                  p.isEdited&&raw&&raw.vc!==p.vc&&React.createElement('div',{style:{fontSize:8,color:"#3a3630",textDecoration:"line-through",marginTop:1}},`R$ ${raw.vc},00`)),
+                React.createElement('td',{style:{padding:"9px",color:p.grossMar>60?T.green:p.grossMar>50?T.accent:T.red,fontWeight:700,fontVariantNumeric:"tabular-nums"}},pct(p.grossMar)),
+                React.createElement('td',{style:{padding:"9px",color:p.netMar>15?T.green:p.netMar>0?T.accent:T.red,fontWeight:800,fontVariantNumeric:"tabular-nums"}},pct(p.netMar)),
+                React.createElement('td',{style:{padding:"9px",color:"#5a5248",fontVariantNumeric:"tabular-nums"}},p.qty90),
+                React.createElement('td',{style:{padding:"9px",color:p.wow>0?T.green:T.red,fontWeight:600,fontSize:10,fontVariantNumeric:"tabular-nums"}},(p.wow>0?"▲":"▼")+Math.abs(p.wow).toFixed(0)+"%"),
+                React.createElement('td',{style:{padding:"9px"}},
+                  React.createElement('div',{style:{display:"flex",alignItems:"center",gap:5}},
+                    React.createElement('div',{style:{background:"#1a1a18",borderRadius:3,height:4,width:40}},React.createElement('div',{style:{width:`${p.health}%`,background:p.health>70?T.green:p.health>45?T.accent:T.red,height:"100%",borderRadius:3}})),
+                    React.createElement('span',{style:{fontSize:9,color:T.muted}},p.health))),
+                React.createElement('td',{style:{padding:"9px"}},React.createElement(Tag,{color:p.quadrant.color,xs:true},p.quadrant.label)),
+                React.createElement('td',{style:{padding:"9px 6px"}},
+                  p.isEdited&&React.createElement('button',{onClick:()=>resetProduct(p.id),style:{background:"none",border:"none",cursor:"pointer",color:T.muted,fontSize:10,padding:"2px 4px",borderRadius:4,fontFamily:"inherit"}},"↺"))
+              );
+            })
+          )
+        )
+      )
+    )
+  );
+});
+
+/* ══ CUSTOS ══ */
+const Costs=memo(()=>{
+  const{fin,costs,costLog,updateCosts}=useApp();
+  const[draft,setDraft]=useState({...costs});const[dirty,setDirty]=useState(false);const[saving,setSaving]=useState(false);
+  useEffect(()=>{setDraft({...costs});setDirty(false);},[costs]);
+  const change=(k,v)=>{setDraft(p=>({...p,[k]:parseFloat(v)||0}));setDirty(true);};
+  const draftTotal=useMemo(()=>Object.values(draft).reduce((a,b)=>a+b,0),[draft]);
+  const draftFin=useMemo(()=>calcFinancials(draft),[draft]);
+  const save=()=>{setSaving(true);setTimeout(()=>{updateCosts(draft);setDirty(false);setSaving(false);},350);};
+
+  return React.createElement(React.Fragment,null,
+    React.createElement(SH,{eyebrow:"Pizzaria Suburbanos · Financeiro",title:"Estrutura de Custos"}),
+    React.createElement('div',{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginBottom:18}},
+      React.createElement(KPI,{label:"Receita (30d)",value:$(fin.totalRev30)}),
+      React.createElement(KPI,{label:"Lucro Bruto (30d)",value:$(fin.totalGP30),color:T.green}),
+      React.createElement(KPI,{label:"Custos Fixos",value:$(fin.totalFixed),color:T.red}),
+      React.createElement(KPI,{label:"Lucro Líquido",value:$(fin.netProfit30),color:fin.netProfit30>0?T.green:T.red}),
+      React.createElement(KPI,{label:"Margem Líquida",value:pct(fin.netMar30),color:fin.netMar30>15?T.green:fin.netMar30>8?T.accent:T.red}),
+      React.createElement(KPI,{label:"Ponto de Equilíbrio",value:$(fin.breakeven)})
+    ),
+    dirty&&React.createElement('div',{style:{background:"#121210",border:`1px solid ${T.accent}33`,borderRadius:10,padding:"12px 18px",marginBottom:14,display:"flex",gap:22,alignItems:"center",flexWrap:"wrap"}},
+      React.createElement('div',{style:{fontSize:9,color:T.accent,fontWeight:700,letterSpacing:"0.12em"}},"◈ PRÉVIA"),
+      [{l:"Custos Fixos",prev:$(fin.totalFixed),next:$(draftTotal),delta:draftTotal-fin.totalFixed},{l:"Margem Líquida",prev:pct(fin.netMar30),next:pct(draftFin.netMar30),delta:draftFin.netMar30-fin.netMar30},{l:"Lucro Líquido",prev:$(fin.netProfit30),next:$(draftFin.netProfit30),delta:draftFin.netProfit30-fin.netProfit30}].map(({l,prev,next,delta})=>
+        React.createElement('div',{key:l},
+          React.createElement('div',{style:{fontSize:8,color:T.muted,marginBottom:3}},l),
+          React.createElement('div',{style:{fontSize:12}},
+            React.createElement('span',{style:{color:"#5a5248",textDecoration:"line-through",marginRight:6}},prev),
+            React.createElement('span',{style:{color:delta<0?T.red:T.green,fontWeight:700}},next),
+            React.createElement('span',{style:{fontSize:9,color:delta<0?T.red:T.green,marginLeft:4}},delta>0?"+"+delta.toFixed(1):delta.toFixed(1))))
+      )
+    ),
+    React.createElement(Panel,null,
+      React.createElement(PL,null,"Custos Fixos Mensais"),
+      React.createElement('div',{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:16}},
+        Object.entries(COSTS_DEFAULT).map(([k])=>React.createElement('div',{key:k,style:{background:T.dark,borderRadius:9,padding:"12px 14px"}},
+          React.createElement('div',{style:{fontSize:9,color:T.muted,marginBottom:8,letterSpacing:"0.1em",textTransform:"uppercase"}},COST_LABELS[k]),
+          React.createElement('div',{style:{display:"flex",alignItems:"center",gap:8}},
+            React.createElement('span',{style:{fontSize:10,color:T.muted}},"R$"),
+            React.createElement('input',{type:"number",value:draft[k]||0,onChange:e=>change(k,e.target.value),style:{flex:1,background:"transparent",border:`1px solid ${dirty?"#2C2820":T.edge}`,borderRadius:6,padding:"6px 10px",fontSize:13,color:T.sand,outline:"none",fontFamily:"inherit",fontWeight:700,fontVariantNumeric:"tabular-nums"}}))
+        ))
+      ),
+      React.createElement('div',{style:{display:"flex",justifyContent:"space-between",alignItems:"center",paddingTop:12,borderTop:`1px solid ${T.edge}`}},
+        React.createElement('div',null,
+          React.createElement('div',{style:{fontSize:9,color:T.muted,marginBottom:3}},"TOTAL MENSAL"),
+          React.createElement('div',{style:{fontSize:20,fontWeight:900,color:dirty?T.accent:T.sand,fontFamily:"Georgia,serif",fontVariantNumeric:"tabular-nums"}},$(draftTotal))),
+        React.createElement('div',{style:{display:"flex",gap:8}},
+          dirty&&React.createElement('button',{onClick:()=>{setDraft({...costs});setDirty(false);},style:{background:"transparent",border:`1px solid ${T.edge}`,borderRadius:8,padding:"9px 18px",fontSize:11,color:T.muted,cursor:"pointer",fontFamily:"inherit"}},"Cancelar"),
+          React.createElement('button',{onClick:save,disabled:!dirty||saving,style:{background:dirty&&!saving?T.sand:"#1c1c1a",color:dirty&&!saving?T.black:T.muted,border:"none",borderRadius:8,padding:"9px 20px",fontSize:11,fontWeight:800,cursor:dirty&&!saving?"pointer":"not-allowed",fontFamily:"inherit"}},saving?"Salvando…":"Salvar"))
+      )
+    )
+  );
+});
+
+/* ══ APP ══ */
+const TABS=[{id:"dashboard",icon:"◈",label:"Dashboard"},{id:"matriz",icon:"⬡",label:"Matriz"},{id:"copilot",icon:"✦",label:"Copiloto"},{id:"menu",icon:"≡",label:"Cardápio"},{id:"costs",icon:"$",label:"Custos"},{id:"alerts",icon:"◎",label:"Avisos"}];
+
+function App(){
+  const[tab,setTab]=useState("dashboard");
+  return React.createElement(AppProvider,null,
+    React.createElement('div',{style:{minHeight:"100vh",background:T.bg}},
+      React.createElement('nav',{style:{background:T.panel,borderBottom:`1px solid ${T.edge}`,padding:"0 24px",display:"flex",alignItems:"center",position:"sticky",top:0,zIndex:100}},
+        React.createElement('div',{style:{fontSize:13,fontWeight:900,color:T.sand,fontFamily:"Georgia,serif",letterSpacing:"0.10em",padding:"16px 28px 16px 0",borderRight:`1px solid ${T.edge}`,marginRight:8,lineHeight:1.2}},
+          "FLAV",React.createElement('div',{style:{fontSize:8,color:T.muted,letterSpacing:"0.16em",fontWeight:600}},"SUBURBANOS")),
+        TABS.map(t=>React.createElement('button',{key:t.id,onClick:()=>setTab(t.id),style:{padding:"18px 14px",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:11,fontWeight:700,color:tab===t.id?T.sand:T.muted,letterSpacing:"0.08em",borderBottom:`2px solid ${tab===t.id?T.accent:"transparent"}`,transition:"all 0.15s",display:"flex",alignItems:"center",gap:6}},
+          React.createElement('span',{style:{fontSize:tab===t.id?12:10,color:tab===t.id?T.accent:T.subtle}},t.icon),t.label))
+      ),
+      React.createElement('main',{style:{maxWidth:1280,margin:"0 auto",padding:"28px 24px"}},
+        tab==="dashboard"&&React.createElement(Dashboard,null),
+        tab==="matriz"&&React.createElement(MatrizEstrategica,null),
+        tab==="copilot"&&React.createElement(Copilot,null),
+        tab==="menu"&&React.createElement(MenuAnalysis,null),
+        tab==="costs"&&React.createElement(Costs,null),
+        tab==="alerts"&&React.createElement(Alerts,null)
+      ),
+      React.createElement(FeedbackToast,null)
+    )
+  );
+}
+
+const root=ReactDOM.createRoot(document.getElementById("root"));
+root.render(React.createElement(App,null));
+</script>
+</body>
+</html>
